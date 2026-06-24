@@ -241,14 +241,13 @@ export default function SpeedTestGaugeApp() {
             <View style={s.header}>
               <View>
                 <Text style={s.eyebrow}>URL SPEED TEST</Text>
-                <Text style={s.title}>Speed Test</Text>
+                {/* <Text style={s.title}>Speed Test</Text> */}
               </View>
               <View style={s.liveBadge}>
                 <Animated.View style={[s.liveDot, { opacity: pulseAnim.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }]} />
                 <Text style={s.liveText}>Live Test</Text>
               </View>
             </View>
-
             {/* URL input card */}
             <Animated.View style={[s.urlCard, { transform: [{ translateX: inputShake }] }]}>
               <Text style={s.urlLabel}>TARGET URL</Text>
