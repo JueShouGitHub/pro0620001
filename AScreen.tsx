@@ -14,6 +14,7 @@ import {
   View, Text, TouchableOpacity, StyleSheet,
   Animated, Easing, Dimensions, ScrollView, ActivityIndicator,
   TextInput, KeyboardAvoidingView, Platform, Keyboard,
+  ImageBackground,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -228,140 +229,146 @@ export default function SpeedTestGaugeApp() {
 
   return (
     <SafeAreaView style={s.safe}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <ImageBackground
+        source={require('./src/images/Launcher.png')}
+        style={s.gameArea}
+        resizeMode="cover"
+      >
+        <KeyboardAvoidingView style={{ flex: 1, opacity: 0.9 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
 
-          {/* Header */}
-          <View style={s.header}>
-            <View>
-              <Text style={s.eyebrow}>URL SPEED TEST</Text>
-              <Text style={s.title}>Speed Test</Text>
+            {/* Header */}
+            <View style={s.header}>
+              <View>
+                <Text style={s.eyebrow}>URL SPEED TEST</Text>
+                <Text style={s.title}>Speed Test</Text>
+              </View>
+              <View style={s.liveBadge}>
+                <Animated.View style={[s.liveDot, { opacity: pulseAnim.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }]} />
+                <Text style={s.liveText}>Live Test</Text>
+              </View>
             </View>
-            <View style={s.liveBadge}>
-              <Animated.View style={[s.liveDot, { opacity: pulseAnim.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }]} />
-              <Text style={s.liveText}>Live Test</Text>
-            </View>
-          </View>
 
-          {/* URL input card */}
-          <Animated.View style={[s.urlCard, { transform: [{ translateX: inputShake }] }]}>
-            <Text style={s.urlLabel}>TARGET URL</Text>
-            <View style={[s.urlInputRow, urlError ? s.urlInputRowError : null]}>
-              <Text style={s.urlPrefix}>🔗</Text>
-              <TextInput
-                style={s.urlInput}
-                value={urlInput}
-                onChangeText={(t) => { setUrlInput(t); if (urlError) setUrlError(''); }}
-                placeholder="example.com or https://example.com/file"
-                placeholderTextColor={DS.muted}
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="url"
-                returnKeyType="go"
-                onSubmitEditing={runTest}
-                editable={!isTesting}
-              />
-              {urlInput.length > 0 && (
-                <TouchableOpacity onPress={() => { setUrlInput(''); setUrlError(''); }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                  <Text style={s.urlClear}>✕</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-            {urlError ? (
-              <Text style={s.urlErrorText}>{urlError}</Text>
-            ) : (
-              <View style={s.exampleRow}>
-                {EXAMPLE_HOSTS.map(h => (
-                  <TouchableOpacity key={h} style={s.exampleChip} onPress={() => setUrlInput(h)} activeOpacity={0.7} disabled={isTesting}>
-                    <Text style={s.exampleChipText}>{h}</Text>
+            {/* URL input card */}
+            <Animated.View style={[s.urlCard, { transform: [{ translateX: inputShake }] }]}>
+              <Text style={s.urlLabel}>TARGET URL</Text>
+              <View style={[s.urlInputRow, urlError ? s.urlInputRowError : null]}>
+                <Text style={s.urlPrefix}>🔗</Text>
+                <TextInput
+                  style={s.urlInput}
+                  value={urlInput}
+                  onChangeText={(t) => { setUrlInput(t); if (urlError) setUrlError(''); }}
+                  placeholder="example.com or https://example.com/file"
+                  placeholderTextColor={DS.muted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="url"
+                  returnKeyType="go"
+                  onSubmitEditing={runTest}
+                  editable={!isTesting}
+                />
+                {urlInput.length > 0 && (
+                  <TouchableOpacity onPress={() => { setUrlInput(''); setUrlError(''); }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                    <Text style={s.urlClear}>✕</Text>
                   </TouchableOpacity>
+                )}
+              </View>
+              {urlError ? (
+                <Text style={s.urlErrorText}>{urlError}</Text>
+              ) : (
+                <View style={s.exampleRow}>
+                  {EXAMPLE_HOSTS.map(h => (
+                    <TouchableOpacity key={h} style={s.exampleChip} onPress={() => setUrlInput(h)} activeOpacity={0.7} disabled={isTesting}>
+                      <Text style={s.exampleChipText}>{h}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+            </Animated.View>
+
+            {/* Gauge card */}
+            <View style={s.gaugeCard}>
+              <View style={s.gauge}>
+                {Array.from({ length: TICK_COUNT }, (_, i) => <Tick key={i} i={i} />)}
+                <View style={[s.needlePivot, { left: GAUGE_R - 1.5, top: GAUGE_R - 1.5 }]}>
+                  <Animated.View style={[s.needleWrap, { transform: [{ rotate: `${needleDeg}deg` }] }]}>
+                    <View style={[s.needle, { backgroundColor: q.color }]} />
+                  </Animated.View>
+                  <View style={s.needleHub} />
+                </View>
+                <Text style={[s.scaleLabel, { left: 6, bottom: 6 }]}>0</Text>
+                <Text style={[s.scaleLabel, { right: 2, bottom: 6 }]}>{MAX_SCALE}+</Text>
+              </View>
+
+              <View style={s.readingBlock}>
+                <View style={s.readingRow}>
+                  <Text style={s.readingNum}>
+                    {displayMbps > 0 ? fmt(displayMbps) : (downloadMbps !== null ? fmt(downloadMbps) : '0.0')}
+                  </Text>
+                  <Text style={s.readingUnit}>Mbps</Text>
+                </View>
+                <View style={[s.qualityChip, { backgroundColor: q.color + '18', borderColor: q.color + '55' }]}>
+                  <Text style={[s.qualityText, { color: q.color }]}>
+                    {phase === 'idle' ? 'Ready' : isTesting ? 'Testing…' : phase === 'error' ? 'Test Failed' : `Download Speed · ${q.label}`}
+                  </Text>
+                </View>
+                {testedHost && phase !== 'idle' && (
+                  <Text style={s.targetText}>Target: {testedHost}</Text>
+                )}
+              </View>
+            </View>
+
+            {/* Mini stats row */}
+            <View style={s.statsRow}>
+              <StatCard label="Latency PING" value={ping !== null ? `${ping.toFixed(0)}` : null} unit="ms" pending={phase === 'ping'} />
+              <StatCard label="Jitter JITTER" value={jitter !== null ? `${jitter.toFixed(0)}` : null} unit="ms" pending={phase === 'ping'} />
+              <StatCard label="Upload UPLOAD" value={uploadMbps !== null ? fmt(uploadMbps) : null} unit="Mbps" pending={phase === 'upload'} />
+            </View>
+
+            {/* Error */}
+            {phase === 'error' && (
+              <View style={s.errorBox}>
+                <Text style={s.errorText}>⚠️ {errMsg}</Text>
+              </View>
+            )}
+
+            {/* History */}
+            {history.length > 0 && (
+              <View style={s.historyCard}>
+                <Text style={s.historyTitle}>RECENT RECORDS</Text>
+                {history.map((h, i) => (
+                  <View key={i} style={[s.historyRow, i === history.length - 1 && { borderBottomWidth: 0 }]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.historyTime}>{h.time}</Text>
+                      <Text style={s.historyHost} numberOfLines={1}>{h.host}</Text>
+                    </View>
+                    <View style={s.historyMetrics}>
+                      <Text style={s.historyMetric}>↓ {fmt(h.down)}</Text>
+                      <Text style={s.historyMetric}>↑ {fmt(h.up)}</Text>
+                      <Text style={s.historyMetric}>{h.ping.toFixed(0)}ms</Text>
+                    </View>
+                  </View>
                 ))}
               </View>
             )}
-          </Animated.View>
 
-          {/* Gauge card */}
-          <View style={s.gaugeCard}>
-            <View style={s.gauge}>
-              {Array.from({ length: TICK_COUNT }, (_, i) => <Tick key={i} i={i} />)}
-              <View style={[s.needlePivot, { left: GAUGE_R - 1.5, top: GAUGE_R - 1.5 }]}>
-                <Animated.View style={[s.needleWrap, { transform: [{ rotate: `${needleDeg}deg` }] }]}>
-                  <View style={[s.needle, { backgroundColor: q.color }]} />
-                </Animated.View>
-                <View style={s.needleHub} />
-              </View>
-              <Text style={[s.scaleLabel, { left: 6, bottom: 6 }]}>0</Text>
-              <Text style={[s.scaleLabel, { right: 2, bottom: 6 }]}>{MAX_SCALE}+</Text>
-            </View>
+            {/* CTA */}
+            <TouchableOpacity
+              style={[s.primaryBtn, isTesting && s.primaryBtnDisabled]}
+              onPress={runTest}
+              activeOpacity={0.88}
+              disabled={isTesting}
+            >
+              {isTesting && <ActivityIndicator color={DS.goldBright} style={{ marginRight: 8 }} />}
+              <Text style={s.primaryBtnText}>{btnLabel}</Text>
+            </TouchableOpacity>
 
-            <View style={s.readingBlock}>
-              <View style={s.readingRow}>
-                <Text style={s.readingNum}>
-                  {displayMbps > 0 ? fmt(displayMbps) : (downloadMbps !== null ? fmt(downloadMbps) : '0.0')}
-                </Text>
-                <Text style={s.readingUnit}>Mbps</Text>
-              </View>
-              <View style={[s.qualityChip, { backgroundColor: q.color + '18', borderColor: q.color + '55' }]}>
-                <Text style={[s.qualityText, { color: q.color }]}>
-                  {phase === 'idle' ? 'Ready' : isTesting ? 'Testing…' : phase === 'error' ? 'Test Failed' : `Download Speed · ${q.label}`}
-                </Text>
-              </View>
-              {testedHost && phase !== 'idle' && (
-                <Text style={s.targetText}>Target: {testedHost}</Text>
-              )}
-            </View>
-          </View>
+            <Text style={s.footnote}>Download/latency based on your target URL · Upload measured via Cloudflare reference node</Text>
 
-          {/* Mini stats row */}
-          <View style={s.statsRow}>
-            <StatCard label="Latency PING" value={ping !== null ? `${ping.toFixed(0)}` : null} unit="ms" pending={phase === 'ping'} />
-            <StatCard label="Jitter JITTER" value={jitter !== null ? `${jitter.toFixed(0)}` : null} unit="ms" pending={phase === 'ping'} />
-            <StatCard label="Upload UPLOAD" value={uploadMbps !== null ? fmt(uploadMbps) : null} unit="Mbps" pending={phase === 'upload'} />
-          </View>
-
-          {/* Error */}
-          {phase === 'error' && (
-            <View style={s.errorBox}>
-              <Text style={s.errorText}>⚠️ {errMsg}</Text>
-            </View>
-          )}
-
-          {/* History */}
-          {history.length > 0 && (
-            <View style={s.historyCard}>
-              <Text style={s.historyTitle}>RECENT RECORDS</Text>
-              {history.map((h, i) => (
-                <View key={i} style={[s.historyRow, i === history.length - 1 && { borderBottomWidth: 0 }]}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.historyTime}>{h.time}</Text>
-                    <Text style={s.historyHost} numberOfLines={1}>{h.host}</Text>
-                  </View>
-                  <View style={s.historyMetrics}>
-                    <Text style={s.historyMetric}>↓ {fmt(h.down)}</Text>
-                    <Text style={s.historyMetric}>↑ {fmt(h.up)}</Text>
-                    <Text style={s.historyMetric}>{h.ping.toFixed(0)}ms</Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-          )}
-
-          {/* CTA */}
-          <TouchableOpacity
-            style={[s.primaryBtn, isTesting && s.primaryBtnDisabled]}
-            onPress={runTest}
-            activeOpacity={0.88}
-            disabled={isTesting}
-          >
-            {isTesting && <ActivityIndicator color={DS.goldBright} style={{ marginRight: 8 }} />}
-            <Text style={s.primaryBtnText}>{btnLabel}</Text>
-          </TouchableOpacity>
-
-          <Text style={s.footnote}>Download/latency based on your target URL · Upload measured via Cloudflare reference node</Text>
-
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </ImageBackground>
+    </SafeAreaView >
   );
 }
 
@@ -441,4 +448,11 @@ const s = StyleSheet.create({
   primaryBtnDisabled: { opacity: 0.85 },
   primaryBtnText: { color: DS.goldBright, fontSize: 16, fontWeight: '700', fontFamily: 'monospace', letterSpacing: 1 },
   footnote: { fontSize: 10, color: DS.muted, fontFamily: 'monospace', marginTop: 12, textAlign: 'center', lineHeight: 15 },
+  gameArea: {
+    flex: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 16,
+    backgroundColor: '#ffffff',
+    opacity: 0.9
+  },
 });
