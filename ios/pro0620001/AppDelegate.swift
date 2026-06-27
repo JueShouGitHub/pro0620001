@@ -29,6 +29,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       launchOptions: launchOptions
     )
 
+    UIApplication.shared.isIdleTimerDisabled = true
     return true
   }
 }

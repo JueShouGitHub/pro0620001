@@ -234,7 +234,7 @@ export default function SpeedTestGaugeApp() {
         style={s.gameArea}
         resizeMode="cover"
       >
-        <KeyboardAvoidingView style={{ flex: 1, opacity: 0.9 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={{ flex: 1, opacity: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
 
             {/* Header */}

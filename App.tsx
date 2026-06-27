@@ -59,7 +59,6 @@ export default function App() {
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={[]}>
-      <StatusBar hidden={true} />
       {data.enable ? <BScreen data={data}></BScreen> : <AScreen></AScreen>}
     </SafeAreaView>
   );
